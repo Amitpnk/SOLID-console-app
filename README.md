@@ -1,24 +1,22 @@
-
 # SOLID
 
-SOLID are five basic principles which helps to create good software architecture. 
-SOLID is an acronym.
+SOLID represents five fundamental principles that help create robust software architecture. It is an acronym:
 
-* S - [SRP (Single responsiblity principle)](#single-responsibility-principle)
-* O - [OCP (Open closed principle)](#open-closed-principle)
-* L - [LSP (Liskov substitution principle)](#liskov-substitution-principle)
-* I - [ISP (Interface segragation principle)](#interface-segragation-principle)
-* D - [DIP (Dependency inversion principle)](#dependency-inversion-principle)
+* S - [SRP (Single Responsibility Principle)](#single-responsibility-principle)
+* O - [OCP (Open/Closed Principle)](#open-closed-principle)
+* L - [LSP (Liskov Substitution Principle)](#liskov-substitution-principle)
+* I - [ISP (Interface Segregation Principle)](#interface-segregation-principle)
+* D - [DIP (Dependency Inversion Principle)](#dependency-inversion-principle)
 
 ## Single Responsibility Principle
 
-SRP says that class should have only one responsiblity and not mulitple
+SRP states that a class should have only one responsibility.
 
 ### Problem
 
-Customer Add method does mulitple responsiblity, where it will have adding and error handling logic
+The `Customer` class's `Add` method handles both adding and error logging, violating SRP.
 
-```c#
+```csharp
 public class Customer
 {
     void Add()
@@ -37,9 +35,9 @@ public class Customer
 
 ### Solution
 
-Solution is by not violating the single responsibility principle. Now we abstract the logger, so its writing the error logic.
+Separate the logging logic into its own class.
 
-```c#
+```csharp
 public class Customer
 {
     void Add()
@@ -65,15 +63,15 @@ public class FileLogger
 }
 ```
 
-## Open closed principle
+## Open/Closed Principle
 
-Open for Extension Closed for Modification
+Classes should be open for extension but closed for modification.
 
 ### Problem
 
-Violating Open Closed Principle, because if we need to add another company (like big basket) we need to modify existing code in switch statement
+Adding a new merchant requires modifying the `switch` statement.
 
-```c#
+```csharp
 public class Checkout
 {
     public string Merchant { get; set; }
@@ -99,9 +97,9 @@ public class Checkout
 
 ### Solution
 
-Creating inheritance and making easy to modification by adding derived class without touching existing class 
+Use inheritance to extend functionality without modifying existing code.
 
-```c#
+```csharp
 public class Checkout
 {
     public virtual double CalculateShippingCost(double orderAmount)
@@ -127,23 +125,20 @@ class Amazon : Checkout
 }
 ```
 
-## Liskov substitution principle
+## Liskov Substitution Principle
 
-Parent class should be able to refer child objects seamlessly during runtime polymorphism
+Derived classes must be substitutable for their base classes.
 
 ### Problem
 
-For COD transaction there is no need to check balanace and deduct amount, but still client is using it 
+`COD` does not need `CheckBalance` or `DeductAmount`, but is forced to implement them.
 
-```c#
+```csharp
 abstract class Payment
 {
     public abstract void CheckBalance();
-
     public abstract void DeductAmount();
-
     public abstract void ProcessTransaction();
-
 }
 
 class Paypal : Payment
@@ -185,9 +180,9 @@ class COD : Payment
 
 ### Solution
 
-As COD transaction is only need to do transaction, no need of check balance and deduct amount, we can use interface and implement based on secarnio 
+Use interfaces to separate responsibilities.
 
-```c#
+```csharp
 interface IPaymentTransaction
 {
     void ProcessTransaction();
@@ -211,7 +206,7 @@ class Paypal : IPaymentTransaction, IPaymentCheckBalance
         Console.WriteLine("DeductAmount Method Called");
     }
 
-    public   void ProcessTransaction()
+    public void ProcessTransaction()
     {
         Console.WriteLine("ProcessTransaction Method Called");
     }
@@ -219,34 +214,34 @@ class Paypal : IPaymentTransaction, IPaymentCheckBalance
 
 class COD : IPaymentTransaction
 {
-    public   void ProcessTransaction()
+    public void ProcessTransaction()
     {
         Console.WriteLine("ProcessTransaction Method Called");
     }
 }
 ```
 
-## Interface segragation principle
+## Interface Segregation Principle
 
-Show only those methods to client which they need. 
+Clients should not be forced to depend on interfaces they do not use.
 
 ### Problem
 
-If we want to add more functionality, don't add to existing interfaces, segregate them out.
+Adding new methods to an existing interface can force clients to implement unnecessary functionality.
 
-```c#
+```csharp
 public interface ICustomer
 {
     void Add();
-    void Read(); // Adding read method to existing Functionality is BAD
+    void Read(); // Adding read method to existing functionality is BAD
 }
 ```
 
 ### Solution
 
-Just create another interface, and extend from it
+Create separate interfaces for different functionalities.
 
-```c#
+```csharp
 public interface ICustomer
 {
     void Add();
@@ -271,15 +266,15 @@ class Client : ICustomer, ICustomerRead
 }
 ```
 
-## Dependency inversion principle
+## Dependency Inversion Principle
 
-High level modules should not depend on low-level modules, but should depend on abstraction
+High-level modules should depend on abstractions, not on concrete implementations.
 
 ### Problem
 
-We are relying on the customer to say that we are using a File Logger, rather than another type of logger, e.g. EmailLogger.
+The `Customer` class is tightly coupled to `FileLogger`.
 
-```C#
+```csharp
 public class Customer
 {
     private IErrorHandling _errorHandling = new FileLogger(); // BAD
@@ -310,57 +305,57 @@ public class FileLogger : IErrorHandling
 }
 ```
 
-## Solution 
+### Solution
 
-We pass in a Logger interface to the customer so it doesnt know what type of logger it is
+Inject the logger dependency via the constructor.
 
-```c#
- public class Customer
+```csharp
+public class Customer
+{
+    private IErrorHandling _errorHandling;
+    public Customer(IErrorHandling errorHandling)
     {
-        private IErrorHandling _errorHandling;
-        public Customer(IErrorHandling errorHandling)
-        {
-            _errorHandling = errorHandling;
-        }
-        public void Add()
-        {
-            try
-            {
-                // Adding logic
-            }
-            catch (Exception ex)
-            {
-                _errorHandling.Handle(ex.Message);
-            }
-        }
+        _errorHandling = errorHandling;
     }
-
-    public interface IErrorHandling
+    public void Add()
     {
-        void Handle(string error);
-    }
-    public class FileLogger : IErrorHandling
-    {
-        public void Handle(string error)
+        try
         {
-            Console.WriteLine("file log");
+            // Adding logic
+        }
+        catch (Exception ex)
+        {
+            _errorHandling.Handle(ex.Message);
         }
     }
+}
 
-    public class DBLogger : IErrorHandling
+public interface IErrorHandling
+{
+    void Handle(string error);
+}
+public class FileLogger : IErrorHandling
+{
+    public void Handle(string error)
     {
-        public void Handle(string error)
-        {
-            Console.WriteLine("inserting to db");
-        }
+        Console.WriteLine("file log");
     }
+}
+
+public class DBLogger : IErrorHandling
+{
+    public void Handle(string error)
+    {
+        Console.WriteLine("inserting to db");
+    }
+}
 ```
 
-```c#
+```csharp
 static void Main(string[] args)
 {
-
-    Solution.Customer customer = new Solution.Customer(new Solution.FileLogger());
+    Customer customer = new Customer(new FileLogger());
     customer.Add();
 }
 ```
+ 
